@@ -1,0 +1,67 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pytest-dev/pluggy
+- Local repo: /tmp/bugbash_gen-case__pluggy__unified-exception-policy__api-contract__dea3eb62_claude-opus-4.6_jg71q0hd/repo  (read & edit files here)
+- Docker container: bugbash-dda59eaa  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Warnings silently disappeared after upgrading pluggy
+
+After upgrading to the latest version of pluggy, I'm seeing some unexpected behavior in my test suite. Several of my tests that were checking for warnings are now failing because the warnings are simply not being emitted anymore.
+
+**What I'm seeing:**
+
+1. I have a plugin that calls a hook without passing all the expected arguments. Previously, pluggy would issue a gentle warning about the missing arguments and then continue. Now it seems to just blow up with a hard error right away — no warning at all. My test that was catching that warning with `pytest.warns` now fails with "DID NOT WARN."
+
+2. I also have an old-style hook wrapper plugin that raises an exception during its cleanup/teardown phase. Previously, pluggy would emit a specific teardown-related warning about this, which I was catching in my tests. After the upgrade, that warning is gone too — no warnings emitted whatsoever.
+
+**Impact:**
+
+My CI pipeline has been red for two days because of this. We rely on catching those warnings to ensure our plugins are well-behaved. The warning about missing arguments was particularly useful because it told us when a hook caller was not providing everything the spec expected — now instead of a soft warning we get an immediate crash with a different error type, which changes the control flow in our integration tests.
+
+The teardown warning disappearing is also a problem because we were using it to detect and log misbehaving wrapper plugins. Without the warning, those teardown errors just propagate silently and we lose the diagnostic information.
+
+**Environment:**
+- Python 3.12.3
+- pytest 8.3.x
+- pluggy latest from PyPI
+- Ubuntu 22.04 in Docker
+- Also tried on macOS Ventura, same issue
+
+**My guess:**
+
+Maybe something changed in how Python's `warnings` module interacts with the library? I noticed there were some changes to the warnings filters in Python 3.12. Or maybe a dependency update changed the way warnings are registered? I tried pinning `importlib-metadata` and `packaging` to older versions but that didn't help.
+
+Could also be related to how our CI sets warning filters — we use `-W error::UserWarning` in some places. But even without that flag, the warnings simply aren't being produced anymore.
+
+Would really appreciate any guidance. This is blocking our release.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-dda59eaa bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__pluggy__unified-exception-policy__api-contract__dea3eb62_claude-opus-4.6_jg71q0hd/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-dda59eaa bash -c "cd /repo && python3 -m pytest testing/test_details.py::test_not_all_arguments_are_provided_issues_a_warning testing/test_pluginmanager.py::test_call_with_too_few_args testing/test_warnings.py::test_teardown_raised_warning -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__pluggy__unified-exception-policy__api-contract__dea3eb62_claude-opus-4.6_jg71q0hd/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__pluggy__unified-exception-policy__api-contract__dea3eb62_claude-opus-4.6_jg71q0hd/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-dda59eaa bash -c "cd /repo && python3 -m pytest testing/test_details.py::test_not_all_arguments_are_provided_issues_a_warning testing/test_pluginmanager.py::test_call_with_too_few_args testing/test_warnings.py::test_teardown_raised_warning -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__pluggy__unified-exception-policy__api-contract__dea3eb62_claude-opus-4.6_jg71q0hd/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
