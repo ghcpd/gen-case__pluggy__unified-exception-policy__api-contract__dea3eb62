@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from collections.abc import Mapping
 from collections.abc import Sequence
+import warnings
 from typing import cast
 from typing import NoReturn
 from typing import TYPE_CHECKING
@@ -15,11 +16,22 @@ from typing import TypeAlias
 from ._hooks import HookImpl
 from ._result import HookCallError
 from ._result import Result
+from ._warnings import PluggyTeardownRaisedWarning
 
 
 # Need to distinguish between old- and new-style hook wrappers.
 # Wrapping with a tuple is the fastest type-safe way I found to do it.
 Teardown: TypeAlias = Generator[None, object, object]
+
+
+def _warn_teardown_exception(
+    hook_name: str, hook_impl: HookImpl, exception: BaseException
+) -> None:
+    msg = "A plugin raised an exception during an old-style hookwrapper teardown.\n"
+    msg += f"Plugin: {hook_impl.plugin_name}, Hook: {hook_name}\n"
+    msg += f"{type(exception).__name__}: {exception}\n"
+    msg += "For more information see https://pluggy.readthedocs.io/en/stable/api_reference.html#pluggy.PluggyTeardownRaisedWarning"  # noqa: E501
+    warnings.warn(PluggyTeardownRaisedWarning(msg), stacklevel=6)
 
 
 def run_old_style_hookwrapper(
@@ -46,6 +58,7 @@ def run_old_style_hookwrapper(
     except StopIteration:
         pass
     except BaseException as e:
+        _warn_teardown_exception(hook_name, hook_impl, e)
         raise
     else:
         _raise_wrapfail(teardown, "has second yield")
