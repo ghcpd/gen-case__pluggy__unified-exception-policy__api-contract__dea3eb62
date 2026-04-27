@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from collections.abc import Set
 import inspect
 import sys
+import warnings
 from types import ModuleType
 from typing import Any
 from typing import Final
@@ -20,7 +21,6 @@ from typing import TYPE_CHECKING
 from typing import TypeAlias
 from typing import TypedDict
 from typing import TypeVar
-from ._result import HookCallError
 from ._result import Result
 
 
@@ -488,9 +488,10 @@ class HookCaller:
                         # it doesn't preserve order.
                         if argname not in kwargs.keys()
                     )
-                    raise HookCallError(
-                        f"hook call must provide argument(s) {notincall} "
-                        "which are declared in the hookspec"
+                    warnings.warn(
+                        "Argument(s) {} which are declared in the hookspec "
+                        "cannot be found in this hook call".format(notincall),
+                        stacklevel=2,
                     )
                     break
 
