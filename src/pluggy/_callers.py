@@ -11,10 +11,12 @@ from typing import cast
 from typing import NoReturn
 from typing import TYPE_CHECKING
 from typing import TypeAlias
+import warnings
 
 from ._hooks import HookImpl
 from ._result import HookCallError
 from ._result import Result
+from ._warnings import PluggyTeardownRaisedWarning
 
 
 # Need to distinguish between old- and new-style hook wrappers.
@@ -46,6 +48,15 @@ def run_old_style_hookwrapper(
     except StopIteration:
         pass
     except BaseException as e:
+        warnings.warn_explicit(
+            PluggyTeardownRaisedWarning(
+                f"{hook_impl.plugin_name} hook {hook_name!r} raised an exception "
+                f"during teardown\n{type(e).__name__}: {e}"
+            ),
+            PluggyTeardownRaisedWarning,
+            filename=hook_impl.function.__code__.co_filename,
+            lineno=hook_impl.function.__code__.co_firstlineno,
+        )
         raise
     else:
         _raise_wrapfail(teardown, "has second yield")

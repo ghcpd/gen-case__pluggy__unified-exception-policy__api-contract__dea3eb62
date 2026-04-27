@@ -12,6 +12,7 @@ from collections.abc import Set
 import inspect
 import sys
 from types import ModuleType
+import warnings
 from typing import Any
 from typing import Final
 from typing import final
@@ -488,9 +489,10 @@ class HookCaller:
                         # it doesn't preserve order.
                         if argname not in kwargs.keys()
                     )
-                    raise HookCallError(
-                        f"hook call must provide argument(s) {notincall} "
-                        "which are declared in the hookspec"
+                    warnings.warn(
+                        f"{notincall} cannot be found in caller's kwargs",
+                        UserWarning,
+                        stacklevel=2,
                     )
                     break
 
